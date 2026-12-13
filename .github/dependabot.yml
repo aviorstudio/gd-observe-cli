@@ -15,14 +15,12 @@ updates:
       - nicodes/akros*
       patterns:
       - nicodes/cicd/*
-      - aviorstudio/gdam-actions/*
       update-types:
       - minor
       - patch
     routine-updates:
       exclude-patterns:
       - nicodes/cicd/*
-      - aviorstudio/gdam-actions/*
       - "*clerk*"
       - "*pocketbase*"
       - "*crypto*"
@@ -68,7 +66,6 @@ updates:
       applies-to: security-updates
       exclude-patterns:
       - nicodes/cicd/*
-      - aviorstudio/gdam-actions/*
       - "*clerk*"
       - "*pocketbase*"
       - "*crypto*"
@@ -102,14 +99,12 @@ updates:
     managed-releases:
       patterns:
       - nicodes/cicd/*
-      - aviorstudio/gdam-actions/*
       update-types:
       - minor
       - patch
     routine-updates:
       exclude-patterns:
       - nicodes/cicd/*
-      - aviorstudio/gdam-actions/*
       - "*clerk*"
       - "*pocketbase*"
       - "*crypto*"
@@ -154,7 +149,6 @@ updates:
       applies-to: security-updates
       exclude-patterns:
       - nicodes/cicd/*
-      - aviorstudio/gdam-actions/*
       - "*clerk*"
       - "*pocketbase*"
       - "*crypto*"
