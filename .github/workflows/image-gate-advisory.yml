@@ -1,0 +1,60 @@
+name: image gate advisory
+on:
+  pull_request:
+    branches: [main]
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  advisory:
+    if: >-
+      github.event.pull_request.draft == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'pilot/pr-image-advisory'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read protected base evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          proof="$RUNNER_TEMP/image-gate-branch.json"
+          if ! gh api --method GET repos/aviorstudio/gd-observe-cli/branches/main > "$proof"; then
+            rm -f -- "$proof"
+          fi
+      - name: Fetch the pinned scanner and database
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/image-gate"
+          cd "$RUNNER_TEMP/image-gate"
+          archive=trivy_0.70.0_Linux-64bit.tar.gz
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+            --output "$archive" "https://github.com/aquasecurity/trivy/releases/download/v0.70.0/$archive"
+          printf '%s  %s\n' 8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9 "$archive" | sha256sum --check --strict
+          tar -xzf "$archive" -- trivy
+          nice -n 10 ./trivy --cache-dir cache --timeout 3m image --parallel 2 --download-db-only \
+            --db-repository mirror.gcr.io/aquasec/trivy-db@sha256:5f7826b5bac879c515656d4a11db5396bc2a7c85cc7b7b982cfce0a08af3afaf
+          sha256sum cache/db/trivy.db cache/db/metadata.json > scanner-db.sha256
+      - name: Compare synthetic OCI images
+        run: |
+          set -euo pipefail
+          nice -n 10 python3 -I -B .github/fixtures/image-gate/run.py \
+            "$GITHUB_WORKSPACE" "$RUNNER_TEMP/image-gate" "$RUNNER_TEMP/image-gate-branch.json"
+          cd "$RUNNER_TEMP/image-gate"
+          sha256sum --check --strict scanner-db.sha256
+          cp scanner-db.sha256 cache/db/metadata.json results/
+      - name: Preserve the advisory evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-gate-advisory-evidence
+          path: ${{ runner.temp }}/image-gate/results/
+          retention-days: 3
+          if-no-files-found: error
