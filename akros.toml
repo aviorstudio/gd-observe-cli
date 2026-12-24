@@ -16,3 +16,7 @@ managed = ["nicodes/komizo/*"]
 name = "Godot Addons"
 kind = "tool"
 component = "gd-observe-cli"
+[workflows.release]
+kind = "rust-cli-native"
+binary = "gd-observe-cli"
+baseline = "0.0.10"
